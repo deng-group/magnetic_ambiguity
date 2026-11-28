@@ -1,13 +1,12 @@
 """Dataset-level statistics of the per-site ambiguity a_i.
 
-Headline (since 2026-10-28):
+Headline:
     T_p = mean of the upper-p mass of the a_i distribution, p = 0.08  ("T8")
           exact fractional tail: n*p observations, with a fractional weight on the boundary one.
 Also reported for continuity: T20, A = mean a_i, median (sigma), C = A / median,
 P = fraction of sites with a_i > tau (tau = 0.5 muB), k_eff statistics, and the legacy
 (sigma, p) verdict.  Force errors never enter any statistic.
 
-`tail` is the function of the source project (scan_tail_descriptors_20261011.py) verbatim.
 """
 
 from __future__ import annotations
@@ -59,7 +58,7 @@ def frame_force_mask(frame_fmax: np.ndarray, fmax: Optional[float]) -> np.ndarra
 
 
 def legacy_verdict(p_other_state: float, sigma: float) -> str:
-    """(sigma, p) rule of 2026-10-02: p < 1 % fine; p <= 15 % and sigma <= 0.01 muB down-weight; else magnetic model."""
+    """(sigma, p) rule: p < 1 % fine; p <= 15 % and sigma <= 0.01 muB down-weight; else magnetic model."""
     if p_other_state < P_FINE:
         return "dataset is fine"
     if p_other_state <= P_AFFORDABLE and sigma <= SIGMA_SEPARABLE:

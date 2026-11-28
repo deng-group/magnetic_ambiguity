@@ -60,9 +60,21 @@ def summarize_sites(sites: pd.DataFrame, settings: Settings, column: str = "ambi
         row[f"T{round(ds.tail_fraction * 100):d}_unfiltered_muB"] = dataset_statistics(
             sites[column].to_numpy(float), tail_fraction=ds.tail_fraction, extra_tail_fractions=())[
             f"T{round(ds.tail_fraction * 100):d}_muB"]
-    if "error_fx_eV_A" in sites:
-        res = sites.loc[keep, ["error_fx_eV_A", "error_fy_eV_A", "error_fz_eV_A"]].to_numpy(float)
-        row["force_component_MAE_eV_A"] = float(np.mean(np.abs(res)))
+    tp = f"T{round(ds.tail_fraction * 100):d}"
+    for name in ("gauge", "signed", "unsigned"):          # all three conventions, whatever the headline is
+        c = f"ambiguity_{name}_muB"
+        if c in sites:
+            row[f"{tp}_{name}_muB"] = dataset_statistics(sites.loc[keep, c].to_numpy(float), tail_fraction=ds.tail_fraction,
+                                                         extra_tail_fractions=())[f"{tp}_muB"]
+    if "magmom_gauge_muB" in sites:
+        row["fraction_sites_sign_flipped_by_gauge"] = float(
+            (np.sign(sites.loc[keep, "magmom_gauge_muB"]) != np.sign(sites.loc[keep, "magmom_muB"])).mean())
+    for prefix, name in (("", "MACE"), ("mmace_", "mMACE")):
+        cols = [f"{prefix}error_f{x}_eV_A" for x in "xyz"]
+        if cols[0] in sites:
+            row[f"{name}_force_component_MAE_eV_A"] = float(np.mean(np.abs(sites.loc[keep, cols].to_numpy(float))))
+    if "MACE_force_component_MAE_eV_A" in row and "mMACE_force_component_MAE_eV_A" in row:
+        row["I_F_percent"] = 100.0 * (1.0 - row["mMACE_force_component_MAE_eV_A"] / row["MACE_force_component_MAE_eV_A"])
     return row
 
 
@@ -77,9 +89,10 @@ def run_pool(pool: Pool, settings: Settings, n_jobs: int = 1, query_chunk: int =
                                 exclude_same_frame=ns.exclude_same_frame, query_chunk=query_chunk, log=log)
     k_eff = adaptive_k(nb_dist, ns.alpha, ns.m_ref, ns.k_exact)
     sites = site_table(pool.sites, nb_idx, nb_dist, k_eff, headline=settings.ambiguity.moments)
-    errors = central_site_force_errors(pool)
-    if errors is not None:
-        sites = pd.concat([sites, errors], axis=1)
+    for key, prefix in (("MACE_force", ""), ("mMACE_force", "mmace_")):
+        errors = central_site_force_errors(pool, key, prefix)
+        if errors is not None:
+            sites = pd.concat([sites, errors], axis=1)
     summary = {"element": pool.element, "source": pool.source, "settings_version": settings.version(),
                "n_frames_read": pool.n_frames_read, "n_frames_dropped_abs_moment": pool.n_frames_dropped_abs_moment,
                "n_frames_without_element": pool.n_frames_without_element,
@@ -115,7 +128,7 @@ def rescore(out_dir: Path, settings: Settings, alpha: Optional[float] = None, m_
     sites = pd.read_parquet(out_dir / "sites.parquet")
     nb = np.load(out_dir / "neighbors.npz")
     nb_idx, nb_dist = nb["neighbor_site_ids"], nb["neighbor_distances"]
-    base_cols = ["site_id", "frame_id", "source_frame_index", "atom_index", "element", "magmom_muB",
+    base_cols = ["site_id", "frame_id", "source_frame_index", "frame_label", "atom_index", "element", "magmom_muB",
                  "frame_fmax_eV_A", "n_atoms_frame"]
     base = sites[[c for c in base_cols if c in sites]]
     if fixed_k is not None:
@@ -124,8 +137,8 @@ def rescore(out_dir: Path, settings: Settings, alpha: Optional[float] = None, m_
         k_eff = adaptive_k(nb_dist, alpha if alpha is not None else settings.neighbors.alpha,
                            m_ref if m_ref is not None else settings.neighbors.m_ref, nb_dist.shape[1])
     new = site_table(base, nb_idx, nb_dist, k_eff, headline=settings.ambiguity.moments)
-    for c in ("error_fx_eV_A", "error_fy_eV_A", "error_fz_eV_A"):
-        if c in sites:
+    for c in sites.columns:
+        if "error_f" in c or "force_vector_error" in c:
             new[c] = sites[c].to_numpy()
     summary = summarize_sites(new, settings)
     summary.update({"alpha": None if fixed_k is not None else (alpha if alpha is not None else settings.neighbors.alpha),

@@ -4,7 +4,7 @@ Site ambiguity  a_i = median_j |m_i - m_j|  over the adaptive SOAP twins of site
 (exact K nearest neighbours in L2-normalised SOAP space, twins d_ij <= alpha * d_i,m).
 Dataset ambiguity T_p = mean of the upper-p mass of the a_i distribution (default p = 8 %).
 
-The defaults reproduce the definition in force since 2026-10-28 ("ambiguity = T8"):
+The defaults ("ambiguity = T8"):
 SOAP r_cut 6 A, n_max 8, l_max 3; K = 100; alpha = 1.25; m = 5; same-frame sites are
 candidates and only the query site is excluded; signed moments; frame-force filter
 |F_DFT| > 20 eV/A on query sites; p = 0.08.  Every one of these is an option.

@@ -1,15 +1,15 @@
 """All output-affecting settings in one place, with a stable 16-hex version hash.
 
-Defaults are the parameters in use since 2026-10-28.  Infrastructure knobs (chunk sizes,
+Defaults are the current parameters.  Infrastructure knobs (chunk sizes,
 thread counts) are deliberately NOT part of the settings so that they never change the
-version hash; they were shown to be output-identical in the source project (V4/V5 gates).
+version hash; they do not change the output.
 
-Legacy version hashes of the source project, for cross-reference only (their payloads had a
+Settings hashes of earlier runs, for cross-reference only (their payloads had a
 different key layout, so this module does not reproduce them):
-    a6afa070e5c40baa  in-house, same-frame K=100, alpha 1.25 (2026-10-09)
-    6cf4308f08ed0600  MatPES / MP-MM corpora, same rule (2026-10-11)
-    294407a65722bf16  in-house, cross-frame K=20 (superseded 2026-10-09)
-    a917fc084b83a8e6  corpora, cross-frame K=20 (superseded 2026-10-11)
+    a6afa070e5c40baa  in-house, same-frame K=100, alpha 1.25
+    6cf4308f08ed0600  MatPES / MP-MM corpora, same rule
+    294407a65722bf16  in-house, cross-frame K=20 (superseded)
+    a917fc084b83a8e6  corpora, cross-frame K=20 (superseded)
 """
 
 from __future__ import annotations
@@ -48,14 +48,16 @@ class NeighborSettings:
     k_exact: int = 100          # exact neighbours stored (candidate cap of the adaptive band)
     alpha: float = 1.25         # twins: d_ij <= alpha * d_i,m_ref
     m_ref: int = 5              # reference neighbour of the adaptive radius; also the minimum k_eff
-    exclude_same_frame: bool = False   # False: only the query site is excluded (rule since 2026-10-09/11)
+    exclude_same_frame: bool = False   # False: only the query site is excluded
     distance: str = "sqrt(clip(2 - 2*dot, 0)) on L2-normalised SOAP, float32"
     tie_order: str = "lexicographic (distance, site_id)"
 
 
 @dataclass(frozen=True)
 class AmbiguitySettings:
-    moments: str = "signed"     # "signed": |m_i - m_j|;  "unsigned": ||m_i| - |m_j||
+    # "gauge": |m_i' - m_j'| with frame-gauge-fixed moments (default);
+    # "signed": |m_i - m_j| raw signed moments;  "unsigned": ||m_i| - |m_j||
+    moments: str = "gauge"
     statistic: str = "median over adaptive twins"
 
 

@@ -4,8 +4,12 @@
   rescore    recompute a_i and T_p from stored neighbours with another alpha / m / fixed k (no new kNN)
   summarize  dataset statistics from an existing sites.parquet (other tail fraction / force filter)
   settings   print the default (or modified) settings and their version hash
+  inhouse      all in-house datasets of data/inhouse (inhouse_run.py)
+  matpes-pool  MatPES JSON -> per-element extxyz pools (matpes_pool.py)
+  nonmetal     T8 of a nonmetal element from its bonded d/f atoms (nonmetal_run.py)
+  add-forces   append a model's per-atom forces to an extxyz file (add_forces.py)
 
-Every scientific parameter is an option; the defaults are the 2026-10-28 definition.
+Every scientific parameter is an option; the defaults are the current definition.
 """
 
 from __future__ import annotations
@@ -40,7 +44,8 @@ def add_setting_args(p: argparse.ArgumentParser) -> None:
     g.add_argument("--exclude-same-frame", action="store_true",
                    help="previous rule: exclude every site of the query frame (with --k 20 = cross-frame K20)")
     g = p.add_argument_group("ambiguity / dataset")
-    g.add_argument("--moments", choices=("signed", "unsigned"), default="signed")
+    g.add_argument("--moments", choices=("gauge", "signed", "unsigned"), default="gauge",
+                   help="gauge: frame-gauge-fixed signed moments (default); signed: raw signed; unsigned: |m|")
     g.add_argument("--tail", type=float, default=0.08, help="T_p tail fraction p (default 0.08 -> T8)")
     g.add_argument("--extra-tails", type=float, nargs="*", default=[0.20])
     g.add_argument("--fmax", type=_none_or_float, default=20.0,
@@ -68,7 +73,16 @@ def settings_from_args(a: argparse.Namespace) -> Settings:
     )
 
 
+# subcommands implemented in their own modules (each has its own --help)
+DELEGATED = {"inhouse": "inhouse_run", "matpes-pool": "matpes_pool", "nonmetal": "nonmetal_run", "add-forces": "add_forces"}
+
+
 def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in DELEGATED:
+        from importlib import import_module
+        import_module(f".{DELEGATED[argv[0]]}", __package__).main(argv[1:])
+        return 0
     ap = argparse.ArgumentParser(prog="magnetic_ambiguity", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)

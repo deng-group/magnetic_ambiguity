@@ -1,4 +1,4 @@
-# Pinned to the versions of the source project (metric stack, 2026-08-20).
+# Pinned versions of the metric stack.
 ase==3.29.0
 dscribe==2.1.2
 numpy==2.4.6

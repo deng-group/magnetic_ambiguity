@@ -1,9 +1,9 @@
 """Registry of the in-house DFT datasets shipped in data/inhouse/ (29 ambiguity populations).
 
 Every file carries per-atom `initial_magmoms` (final collinear DFT moments, muB), `DFT_force` and a
-model force `MACE_force` (eV/A).  Two files duplicate the DFT content of another entry and are
-therefore excluded from the ambiguity populations (kept for force comparisons only):
-    NVP_all_U31_MagMACE  same DFT as NVP_all_U31_MACE (only MACE_force differs)
+model force `MACE_force` (eV/A).
+One file duplicates the DFT content of another entry and is therefore excluded from the ambiguity
+populations (kept for force comparisons only):
     N2VP_800             80-frame structural subset of NVP_x2_U31_x2
 """
 
@@ -54,6 +54,5 @@ BY_KEY = {d.key: d for d in DATASETS}
 
 # force-comparison only (same DFT structures as an ambiguity population above)
 FORCE_ONLY = (
-    InhouseDataset("nvp_all_u31_magmace", "NVP_all_U31_MagMACE_atomic_forces.extxyz", "V", "NVP", "force_only", "yes (U=3.1 eV)", label="NVP +U (MagMACE forces)"),
     InhouseDataset("n2vp_800_subset", "N2VP_800_MACE_atomic_forces.extxyz", "V", "N2VP", "force_only", "yes", 800, "N2VP 800 K subset"),
 )

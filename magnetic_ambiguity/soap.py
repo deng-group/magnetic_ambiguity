@@ -1,6 +1,6 @@
 """SOAP descriptors of the central-element sites, L2-normalised, stored block-sparse.
 
-Convention (source project, decisions 2026-08-11 / 2026-08-20): dscribe SOAP, periodic, r_cut 6 A,
+Convention: dscribe SOAP, periodic, r_cut 6 A,
 n_max 8, l_max 3, all other dscribe defaults; float64 -> sklearn L2 row normalisation -> float32.
 Each structure may be described in its OWN species basis (species = sorted unique symbols of the
 structure).  Because the descriptor blocks of species pairs absent from a structure are exactly

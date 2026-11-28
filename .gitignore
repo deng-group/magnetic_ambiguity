@@ -2,8 +2,11 @@ __pycache__/
 *.pyc
 *.tmp
 .venv/
-# computed outputs (site tables, neighbour caches); reference tables under results/reference are kept
+# computed outputs (site tables, neighbour caches); reference tables (results/reference) and the final tables (results/final) are kept
 results/*
 !results/reference/
-# MatPES pools are rebuilt from the public JSON (see docs/MATPES_ELEMENTS.md)
+!results/final/
+# MatPES pools are rebuilt from the public JSON (see data/matpes/README.md)
 data/matpes/pools/
+# machine-specific job scripts and logs
+.local/

@@ -27,5 +27,4 @@ N2VP_800_MACE_atomic_forces.extxyz,N2VP,temperature_series,yes,MACE,800,80,6080,
 N2VP_900_MACE_atomic_forces.extxyz,N2VP,temperature_series,yes,MACE,900,80,6080,DFT_force;MACE_force,eV/A,
 NVP_all_U0_MACE_atomic_forces_matched.extxyz,NVP,all,no,MACE,,2562,196435,DFT_force;MACE_force,eV/A,Contains the 2562 converged structures; 38 unconverged frames were excluded and are listed in NVP_all_noU_excluded_unconverged_structures.csv.
 NVP_all_U31_MACE_atomic_forces.extxyz,NVP,all,yes (U=3.1 eV),MACE,,2600,198319,DFT_force;MACE_force,eV/A,Predictions are from the all-composition ordinary MACE model.
-NVP_all_U31_MagMACE_atomic_forces.extxyz,NVP,all,yes (U=3.1 eV),MagMACE,,2600,198319,DFT_force;MACE_force,eV/A,Same DFT structures as NVP_all_U31_MACE_atomic_forces.extxyz; predictions are from MagMACE.
 NVP_x2_U31_x2_MACE_atomic_forces.extxyz,NVP,x2 baseline,yes (U=3.1 eV),MACE,800,270,20520,DFT_force;MACE_force,eV/A,"270-frame x2 subset of the all-composition NVP +U dataset, evaluated with the x2-specific model; the 80-frame N2VP 800 K file is a structural subset with predictions from a separately trained model."

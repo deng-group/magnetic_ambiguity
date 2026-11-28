@@ -3,7 +3,7 @@
 Per-atom arrays looked up (first present wins unless fixed in PopulationSettings):
     moments : initial_magmoms, magmoms, dft_magmom, magmom, magmoms_dft        [muB, collinear]
     forces  : DFT_force, REF_forces, REF_force, forces, dft_forces             [eV/A]
-Duplicate frames are retained (the metric counts them; decision 2026-08-20).  Frames with any
+Duplicate frames are retained (the metric counts them).  Frames with any
 |m| > abs_moment_max_muB are dropped whole when that option is set (8 muB for MatPES / MP-MM).
 """
 
@@ -17,6 +17,9 @@ import numpy as np
 import pandas as pd
 
 from .settings import FORCE_KEYS, MAGMOM_KEYS, PopulationSettings
+
+# frame identifier copied to the site table (first key present in atoms.info); used to join element pools
+FRAME_LABEL_KEYS = ("matpes_id", "mp_id", "path_name", "name")
 
 
 @dataclass
@@ -83,11 +86,12 @@ def read_pool(path: str | Path, element: str, population: PopulationSettings = P
             continue
         fmax = float(np.linalg.norm(np.asarray(atoms.arrays[fk], float), axis=1).max()) if fk else np.nan
         kept_id = len(kept)
+        label = next((str(atoms.info[k]) for k in FRAME_LABEL_KEYS if k in atoms.info), "")
         kept.append(atoms)
         centers.append(selected.tolist())
         for atom_index in selected:
             rows.append({"site_id": sid, "frame_id": kept_id, "source_frame_index": frame_id,
-                         "atom_index": int(atom_index), "element": element,
+                         "frame_label": label, "atom_index": int(atom_index), "element": element,
                          "magmom_muB": float(moments[atom_index]), "frame_fmax_eV_A": fmax,
                          "n_atoms_frame": len(atoms)})
             sid += 1
@@ -99,8 +103,9 @@ def read_pool(path: str | Path, element: str, population: PopulationSettings = P
                 n_frames_without_element=n_no_el, source=str(path.resolve()))
 
 
-def central_site_force_errors(pool: Pool, predicted_key: str = "MACE_force") -> Optional[pd.DataFrame]:
-    """Optional: per-site force error of a model (predicted - DFT) when both arrays exist (in-house files)."""
+def central_site_force_errors(pool: Pool, predicted_key: str = "MACE_force", prefix: str = "") -> Optional[pd.DataFrame]:
+    """Optional: per-site force error of a model (predicted - DFT) when both arrays exist (in-house files).
+    Columns are prefixed (e.g. prefix="mmace_" for the mMACE_force array)."""
     if pool.force_key is None or any(predicted_key not in a.arrays for a in pool.frames):
         return None
     err = []
@@ -108,6 +113,6 @@ def central_site_force_errors(pool: Pool, predicted_key: str = "MACE_force") -> 
         d = np.asarray(atoms.arrays[predicted_key], float) - np.asarray(atoms.arrays[pool.force_key], float)
         for atom_index in pool.centers[fid]:
             e = d[atom_index]
-            err.append({"error_fx_eV_A": e[0], "error_fy_eV_A": e[1], "error_fz_eV_A": e[2],
-                        "force_vector_error_eV_A": float(np.linalg.norm(e))})
+            err.append({f"{prefix}error_fx_eV_A": e[0], f"{prefix}error_fy_eV_A": e[1], f"{prefix}error_fz_eV_A": e[2],
+                        f"{prefix}force_vector_error_eV_A": float(np.linalg.norm(e))})
     return pd.DataFrame(err)

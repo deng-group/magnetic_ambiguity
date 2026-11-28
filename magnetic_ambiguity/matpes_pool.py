@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stream a MatPES JSON release into one extxyz pool file per target element.
 
-Population rules (source project matpes/README.md, "Population rules"):
+Population rules:
   * one pool per element: every frame containing >= 1 atom of the element, all such atoms are sites;
   * drop a WHOLE frame if any atomic |magmom| > 8 muB (--max-abs-moment);
   * do not append the separate isolated-atom reference file;
@@ -13,7 +13,7 @@ source_record, functional, REF_energy, formula.  The output is consumed by
 ``python -m magnetic_ambiguity run --input <pool>.extxyz --element <El> --max-abs-moment 8``
 (the |m| filter is already applied here; passing it again is harmless).
 
-    python scripts/build_matpes_pool.py --source /path/to/MatPES-PBE-2025.2-charges.json \
+    python -m magnetic_ambiguity matpes-pool --source /path/to/MatPES-PBE-2025.2-charges.json \
         --out data/matpes/pools/pbe --elements V Co Fe Cr Mn Ni Cu Ti Nb Mo Tc Ru Rh Pd
 Streams the 2 GB JSON once with ijson.
 """
@@ -31,7 +31,6 @@ import numpy as np
 from ase import Atoms
 from ase.io import write
 
-ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ELEMENTS = ("V", "Co", "Fe", "Cr", "Mn", "Ni", "Cu", "Ti", "Nb", "Mo", "Tc", "Ru", "Rh", "Pd")
 
 
@@ -69,7 +68,7 @@ def frame_from_record(obj: dict, record: int) -> tuple[Atoms, np.ndarray]:
     return atoms, moments
 
 
-def main() -> None:
+def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--source", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
@@ -77,7 +76,7 @@ def main() -> None:
     ap.add_argument("--max-abs-moment", type=float, default=8.0)
     ap.add_argument("--max-records", type=int, default=None, help="bounded test run")
     ap.add_argument("--flush-every", type=int, default=2000, help="frames per append to each pool file")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     elements = list(dict.fromkeys(args.elements))
     buffers = {el: [] for el in elements}

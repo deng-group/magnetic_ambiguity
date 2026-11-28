@@ -1,5 +1,5 @@
-"""Unit tests that need only numpy/pandas (no SOAP, no data): run with `python -m pytest tests`
-or `python tests/test_core.py`."""
+"""Unit tests that need only numpy/pandas (no SOAP, no data): run with `python -m pytest magnetic_ambiguity`
+or `python magnetic_ambiguity/test_core.py`."""
 from __future__ import annotations
 
 import sys
@@ -19,7 +19,7 @@ from magnetic_ambiguity.soap import BlockSparseDescriptors, descriptors_from_den
 
 
 def test_tail_analytic():
-    # definition checks of the source project (scan_tail_descriptors_20261011.py)
+    # definition checks
     assert np.allclose(tail(np.ones(10), .15), (.15, 1.))
     assert np.allclose(tail(np.r_[10., np.zeros(9)], .10), (1., 10.))
     a = np.arange(1, 101, dtype=float)              # 1..100: upper 8 % = 8 observations 100..93
@@ -119,6 +119,38 @@ def test_settings_version_is_stable_and_sensitive():
     # the dataset section (tail fraction, force filter) must NOT change the cache version
     from magnetic_ambiguity.settings import DatasetSettings
     assert s.version() == s.with_(dataset=DatasetSettings(tail_fraction=0.2)).version()
+
+
+def test_frame_gauge():
+    from magnetic_ambiguity.gauge import frame_gauge_signs, gauge_moments
+    # frame 0: sum < 0; frame 1: sum > 0; frame 2: sum 0 -> first largest-|m| site; frame 3: all 0 -> +1
+    m = np.array([-2.0, 0.5, 1.0, -0.2, -1.5, 1.5, 0.0, 0.0])
+    f = np.array([0, 0, 1, 1, 2, 2, 3, 3])
+    assert frame_gauge_signs(m, f).tolist() == [-1, -1, 1, 1, -1, -1, 1, 1]
+    assert np.allclose(gauge_moments(m, f), [2.0, -0.5, 1.0, -0.2, 1.5, -1.5, 0.0, 0.0])
+    # site table: two frames that differ only by a global flip have zero gauge ambiguity
+    sites = pd.DataFrame({"site_id": range(4), "frame_id": [0, 0, 1, 1], "atom_index": [0, 1, 0, 1],
+                          "element": "Fe", "magmom_muB": [2.0, -1.0, -2.0, 1.0]})
+    nb = np.array([[2, 1, 3], [3, 0, 2], [0, 3, 1], [1, 2, 0]])
+    dist = np.tile(np.array([0.1, 0.2, 0.3], np.float32), (4, 1))
+    k1 = np.array([1, 1, 1, 1])
+    t = site_table(sites, nb, dist, k1)
+    assert np.allclose(t["ambiguity_signed_muB"], [4.0, 2.0, 4.0, 2.0])
+    assert np.allclose(t["ambiguity_gauge_muB"], 0.0) and np.allclose(t["ambiguity_muB"], 0.0)
+    assert np.allclose(site_table(sites, nb, dist, k1, headline="signed")["ambiguity_muB"], [4.0, 2.0, 4.0, 2.0])
+
+
+def test_bonded_df_mean():
+    from ase import Atoms
+    from magnetic_ambiguity.nonmetal import bonded_df_mean, is_df
+    # Fe-O-Fe chain and a far Li-O pair in a large box: O(1) is bonded to both Fe, O(4) to no d/f atom
+    atoms = Atoms("FeOFeLiO", positions=[[0, 0, 0], [2.0, 0, 0], [4.0, 0, 0], [10, 10, 10], [12.0, 10, 10]],
+                  cell=[30, 30, 30], pbc=True)
+    assert is_df(atoms.numbers).tolist() == [True, False, True, False, False]
+    a = np.array([1.0, 0.05, 3.0, 0.0, 0.07])
+    hop, has = bonded_df_mean(atoms, a)
+    assert has.tolist() == [False, True, False, False, False]
+    assert np.isclose(hop[1], 2.0) and np.isclose(hop[4], 0.07) and np.isclose(hop[0], 1.0)
 
 
 if __name__ == "__main__":

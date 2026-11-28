@@ -1,6 +1,6 @@
 """Exact K-nearest-neighbour search in SOAP space and the adaptive neighbourhood.
 
-Rule (user decision 2026-10-09 in-house, 2026-10-11 corpora):
+Rule:
   * every other site of the element pool is a candidate, including the other sites of the
     query frame; only the query site itself is excluded (``exclude_same_frame=False``);
   * distance d_ij = sqrt(clip(2 - 2 x_i.x_j, 0)) on L2-normalised SOAP (float32 accumulation);
